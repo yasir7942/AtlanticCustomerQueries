@@ -27,6 +27,7 @@ if (!$filter->includeTests) { $chips[] = ['Tests', 'Hidden', 'tests']; }
             </form>
         <?php endif; ?>
         <?php if ($total > 0): ?>
+            <a class="btn" href="<?= e($ctx->url('/inbox/export/excel', $query)) ?>">Download Excel</a>
             <a class="btn" href="<?= e($ctx->url('/inbox/export', $query)) ?>">Download CSV</a>
         <?php endif; ?>
     </div>

@@ -2,7 +2,7 @@
 
 One inbox for contact inquiries, quotation requests and sample requests from many websites. Plain PHP + MariaDB, built for Hostinger shared hosting (no root, Node.js, Redis or background worker). Developed locally with XAMPP on Windows.
 
-- **Inbox** with search, website/type/status/date filters, pagination, CSV export; detail pages with products, quantities and custom answers (Arabic/RTL-safe).
+- **Inbox** with search, website/type/status/date filters, pagination, Excel (.xlsx) and CSV export; detail pages with products, quantities and custom answers (Arabic/RTL-safe).
 - **Dashboard and reports**: totals for a period, per website, per type, daily trend in the viewer's time zone; every count links to the matching inbox filter and all numbers come from the same query builder.
 - **Roles**: Developer, Director, User, enforced on the server (see the matrix below). No public signup.
 - **Intake API** `POST /api/v1/submissions` with per-website bearer keys, idempotent retries, clear errors and throttling.

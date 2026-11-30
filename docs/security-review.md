@@ -31,7 +31,7 @@ Scope: the PHP application, intake API, connectors and deployment configuration 
 - Integration guides are rendered by a small Markdown renderer that escapes everything and allows only `http(s)` links.
 - Content-Security-Policy: `default-src 'self'; script-src 'self'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'` — no inline scripts or styles are used, so an injection could not execute even if escaping failed.
 - Bidi-override characters (U+202A–U+202E) and control characters are stripped on intake; RTL text renders with `dir`/`<bdi>` isolation.
-- CSV exports neutralize formula injection (`=`, `+`, `-`, `@` prefixed with `'`).
+- CSV exports neutralize formula injection (`=`, `+`, `-`, `@` prefixed with `'`). Excel (.xlsx) exports store every value as a text, number or date cell and never as a formula, so injection is not possible there either.
 - Shopify relay never echoes visitor input into its `application/liquid` response (prevents Liquid injection).
 - Tests: `W5…HTML/script … is escaped` (detail, inbox, dashboard), CSP header present, `UnitTest` Markdown/CSV.
 
@@ -68,7 +68,7 @@ Scope: the PHP application, intake API, connectors and deployment configuration 
 
 ## Audit and logging
 
-- Business audit log (`audit_log`): sign-in success/failure/denied, sign-out, account create/update/role change/(de)activation/password reset/password change, assignments, website create/update/connection change/(de)activation/archive/delete/purge, key create/rotate/revoke, connector download, inquiry status changes and CSV exports, access-denied events. Each row: actor, action, target, outcome, IP, UTC time. Readable by Developers and Directors.
+- Business audit log (`audit_log`): sign-in success/failure/denied, sign-out, account create/update/role change/(de)activation/password reset/password change, assignments, website create/update/connection change/(de)activation/archive/delete/purge, key create/rotate/revoke, connector download, inquiry status changes and deletions, CSV and Excel exports, access-denied events. Each row: actor, action, target, outcome, IP, UTC time. Readable by Developers and Directors.
 - `AuditLog` drops keys named `password`, `secret`, `token`, `key`, `message`, `body` from details; no inquiry content is logged.
 - Technical diagnostics (`api_request_log`, Developers only): status, result code, key id (public part), submission ID, sender IP, size, duration, names of invalid fields — never bodies or secrets. Pruned after `DIAGNOSTICS_RETENTION_DAYS`.
 - Application error log (`storage/logs`) records exception class/message/location only; `APP_DEBUG=false` hides details from visitors.
@@ -88,5 +88,5 @@ Scope: the PHP application, intake API, connectors and deployment configuration 
 | Fixed-window rate limit | Allows a short burst of up to 2× the limit across a window boundary. Adequate for form traffic. |
 | Public form endpoints on the websites | The Next.js route, Shopify relay and site handlers are public by nature. They use honeypots; add CAPTCHA or Turnstile and platform rate limiting if spam appears. Per-website API limits cap the impact on the inbox. |
 | WordPress key in the options table | Only when not defined in `wp-config.php`; the UI recommends the constant. |
-| Personal data retention | Inquiries, audit log (emails, IPs) and CSV exports contain personal data. Define a retention period. Exports are audited. Backups are written with mode 600 and should be stored encrypted off-server. |
+| Personal data retention | Inquiries, audit log (emails, IPs) and CSV/Excel exports contain personal data. Define a retention period. Exports are audited. Backups are written with mode 600 and should be stored encrypted off-server. |
 | Shared hosting | Relies on Hostinger's account isolation for `storage/sessions` and `.env`. Keep `.env` at 600. |

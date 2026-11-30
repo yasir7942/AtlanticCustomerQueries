@@ -207,3 +207,17 @@ function php_ext_args(string ...$extensions): array
     }
     return $args;
 }
+
+/** Parse CSV text (with BOM) into rows, honouring quoted newlines. */
+function str_getcsv_rows(string $csv): array
+{
+    $h = fopen('php://memory', 'w+b');
+    fwrite($h, str_starts_with($csv, "\xEF\xBB\xBF") ? substr($csv, 3) : $csv);
+    rewind($h);
+    $rows = [];
+    while (($row = fgetcsv($h, null, ',', '"', '\\')) !== false) {
+        $rows[] = $row;
+    }
+    fclose($h);
+    return $rows;
+}

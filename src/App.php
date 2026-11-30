@@ -73,6 +73,7 @@ final class App
         $r->add('GET', '/', [Controllers\DashboardController::class, 'index'], ['ability' => 'inquiries.read']);
         $r->add('GET', '/inbox', [Controllers\InboxController::class, 'index'], ['ability' => 'inquiries.read']);
         $r->add('GET', '/inbox/export', [Controllers\InboxController::class, 'export'], ['ability' => 'inquiries.read']);
+        $r->add('GET', '/inbox/export/excel', [Controllers\InboxController::class, 'exportExcel'], ['ability' => 'inquiries.read']);
         $r->add('GET', '/inbox/{id}', [Controllers\InboxController::class, 'show'], ['ability' => 'inquiries.read']);
         $r->add('POST', '/inbox/delete-tests', [Controllers\InboxController::class, 'deleteTests'], ['ability' => 'inquiries.delete']);
         $r->add('POST', '/inbox/delete', [Controllers\InboxController::class, 'deleteSelected'], ['ability' => 'inquiries.delete']);

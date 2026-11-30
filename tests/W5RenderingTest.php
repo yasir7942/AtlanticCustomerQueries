@@ -108,6 +108,42 @@ test($G, 'Arabic content is preserved and rendered right-to-left', function () u
     contains('سارة الأحمد', $csv);
 });
 
+test($G, 'Excel download is a valid workbook with the same rows as the CSV', function () use ($w5) {
+    $res = $w5->c->get('/inbox/export/excel', ['website' => (string) $w5->site['id']]);
+    eq(200, $res->status);
+    eq('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $res->headers['Content-Type']);
+    contains('.xlsx"', $res->headers['Content-Disposition']);
+    ok(str_starts_with($res->body, "PK\x03\x04"), 'zip container');
+    $file = tempnam(sys_get_temp_dir(), 'xlsx');
+    file_put_contents($file, $res->body);
+    $zip = new ZipArchive();
+    eq(true, $zip->open($file, ZipArchive::CHECKCONS), 'archive passes the consistency check');
+    foreach (['[Content_Types].xml', '_rels/.rels', 'xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml', 'xl/worksheets/sheet1.xml'] as $part) {
+        $xml = $zip->getFromName($part);
+        ok(is_string($xml), "{$part} present");
+        ok(simplexml_load_string($xml) !== false, "{$part} is well-formed XML");
+    }
+    $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
+    $zip->close();
+    unlink($file);
+    contains('سارة الأحمد', $sheet, 'Arabic kept');
+    contains('<t xml:space="preserve">Inquiry ID</t>', $sheet, 'header row');
+    contains('s="2"><v>', $sheet, 'received date is a real Excel date');
+    not_contains('<f>', $sheet, 'no formulas');
+    $csvRows = count(str_getcsv_rows($w5->c->get('/inbox/export', ['website' => (string) $w5->site['id']])->body));
+    eq($csvRows, substr_count($sheet, '<row '), 'same number of rows (header included) as the CSV');
+    $wb = new App\Support\XlsxWriter('T');
+    $wb->addRow(['=HYPERLINK("http://evil")', "a\x01b"]);
+    $xml = (string) (function (string $bytes): string {
+        $f = tempnam(sys_get_temp_dir(), 'x'); file_put_contents($f, $bytes);
+        $z = new ZipArchive(); $z->open($f); $s = $z->getFromName('xl/worksheets/sheet1.xml'); $z->close(); unlink($f);
+        return $s;
+    })($wb->build());
+    contains('t="inlineStr"><is><t xml:space="preserve">=HYPERLINK(&quot;http://evil&quot;)</t>', $xml, 'formula text stays text');
+    contains('>ab</t>', $xml, 'control characters removed');
+    eq('AA', App\Support\XlsxWriter::column(26));
+});
+
 test($G, 'search matches custom field and product text (case-insensitive)', function () use ($w5) {
     contains('Layla Haddad', $w5->c->get('/inbox', ['q' => 'charcoal'])->body);
     contains('Gulf Build', $w5->c->get('/inbox', ['q' => 'pvc-110'])->body);

@@ -9,6 +9,7 @@ use App\Domain\Submissions\InquiryFilter;
 use App\Domain\Submissions\Presenter;
 use App\Http\Response;
 use App\Support\Time;
+use App\Support\XlsxWriter;
 
 final class InboxController
 {
@@ -135,27 +136,59 @@ final class InboxController
     public function export(Context $ctx): Response
     {
         $filter = InquiryFilter::fromQuery($ctx->request->query);
-        $q = $ctx->inquiries();
         $tz = $ctx->timezone();
-        $ctx->audit->record($ctx->me(), 'inquiry.export', 'inquiry', null, 'CSV export', 'success', ['filter' => $filter->toQuery()]);
+        $ctx->audit->record($ctx->me(), 'inquiry.export', 'inquiry', null, 'CSV export', 'success', ['filter' => $filter->toQuery(), 'format' => 'csv']);
 
         $out = fopen('php://temp', 'w+b');
         fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM so Excel shows Arabic correctly
-        fputcsv($out, ['Inquiry ID', 'Received (' . $tz . ')', 'Received (UTC)', 'Website', 'Form type', 'Form', 'Status', 'Name', 'Company',
-            'Email', 'Phone', 'Country', 'City', 'Address', 'Postcode', 'Message', 'Products', 'Custom fields', 'Locale', 'Submission ID', 'Test'], ',', '"', '\\');
-        foreach ($q->each($filter) as $r) {
-            $products = implode('; ', array_map(static fn (array $p): string => trim(($p['name'] ?? $p['sku'] ?? '') . (isset($p['quantity']) ? ' x ' . Presenter::number($p['quantity']) : '') . (isset($p['unit']) ? ' ' . $p['unit'] : '')), Presenter::products($r['products'])));
-            $fields = implode('; ', array_map(static fn (array $f): string => $f['label'] . ': ' . $f['display'], Presenter::fields($r['custom_fields'])));
-            fputcsv($out, array_map([self::class, 'csvSafe'], [
-                $r['id'], Time::local($r['received_at'], $tz, 'Y-m-d H:i'), $r['received_at'], $r['website_name'], $r['form_type'],
-                $r['form_key'], $r['status'], $r['full_name'], $r['company'], $r['email'], $r['phone'], $r['country'], $r['city'],
-                $r['address'], $r['postcode'], $r['message'], $products, $fields, $r['locale'], $r['submission_uid'], $r['is_test'] ? 'yes' : '',
-            ]), ',', '"', '\\');
+        fputcsv($out, self::exportHeaders($tz), ',', '"', '\\');
+        foreach ($ctx->inquiries()->each($filter) as $r) {
+            $row = self::exportRow($r, $tz);
+            $row[1] = Time::local($r['received_at'], $tz, 'Y-m-d H:i');
+            fputcsv($out, array_map([self::class, 'csvSafe'], $row), ',', '"', '\\');
         }
         rewind($out);
         $csv = (string) stream_get_contents($out);
         fclose($out);
         return Response::download($csv, 'inquiries-' . Time::today($tz) . '.csv', 'text/csv; charset=utf-8');
+    }
+
+    /** Excel workbook (.xlsx) of the current filter, limited to the viewer's websites. Same columns as the CSV. */
+    public function exportExcel(Context $ctx): Response
+    {
+        $filter = InquiryFilter::fromQuery($ctx->request->query);
+        $tz = $ctx->timezone();
+        $ctx->audit->record($ctx->me(), 'inquiry.export', 'inquiry', null, 'Excel export', 'success', ['filter' => $filter->toQuery(), 'format' => 'xlsx']);
+
+        $xlsx = new XlsxWriter('Inquiries');
+        $xlsx->addHeader(self::exportHeaders($tz));
+        foreach ($ctx->inquiries()->each($filter) as $r) {
+            $row = self::exportRow($r, $tz);
+            $row[0] = (int) $r['id'];
+            $row[1] = new \DateTimeImmutable(Time::local($r['received_at'], $tz, 'Y-m-d H:i:s'));
+            $xlsx->addRow($row);
+        }
+        return Response::download($xlsx->build(), 'inquiries-' . Time::today($tz) . '.xlsx',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    }
+
+    /** @return list<string> */
+    private static function exportHeaders(string $tz): array
+    {
+        return ['Inquiry ID', 'Received (' . $tz . ')', 'Received (UTC)', 'Website', 'Form type', 'Form', 'Status', 'Name', 'Company',
+            'Email', 'Phone', 'Country', 'City', 'Address', 'Postcode', 'Message', 'Products', 'Custom fields', 'Locale', 'Submission ID', 'Test'];
+    }
+
+    /** One export row (plain text values; each format adjusts the ID and date cells). */
+    private static function exportRow(array $r, string $tz): array
+    {
+        $products = implode('; ', array_map(static fn (array $p): string => trim(($p['name'] ?? $p['sku'] ?? '') . (isset($p['quantity']) ? ' x ' . Presenter::number($p['quantity']) : '') . (isset($p['unit']) ? ' ' . $p['unit'] : '')), Presenter::products($r['products'])));
+        $fields = implode('; ', array_map(static fn (array $f): string => $f['label'] . ': ' . $f['display'], Presenter::fields($r['custom_fields'])));
+        return [
+            (string) $r['id'], Time::local($r['received_at'], $tz, 'Y-m-d H:i'), $r['received_at'], $r['website_name'], $r['form_type'],
+            $r['form_key'], $r['status'], $r['full_name'], $r['company'], $r['email'], $r['phone'], $r['country'], $r['city'],
+            $r['address'], $r['postcode'], $r['message'], $products, $fields, $r['locale'], $r['submission_uid'], $r['is_test'] ? 'yes' : '',
+        ];
     }
 
     /** Neutralize spreadsheet formula injection (=, +, -, @ at the start of a cell). */
