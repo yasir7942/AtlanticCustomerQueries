@@ -13,6 +13,9 @@ if ($user !== null && (int) $user['must_change_password'] !== 1) {
     if ($ctx->can('users.manage')) {
         $nav[] = ['/users', 'Users', str_starts_with($path, '/users')];
     }
+    if ($ctx->can('notifications.view')) {
+        $nav[] = ['/notifications', 'Notifications', str_starts_with($path, '/notifications')];
+    }
     if ($ctx->can('audit.read')) {
         $nav[] = ['/audit', 'Audit log', $path === '/audit'];
     }

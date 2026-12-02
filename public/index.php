@@ -38,4 +38,24 @@ ini_set('log_errors', '1');
 ini_set('error_log', $root . '/storage/logs/php-error.log');
 
 $request = App\Http\Request::fromGlobals((string) $app->config->get('base_path'));
-$app->handle($request)->send();
+$response = $app->handle($request);
+$response->send();
+
+// Deferred work (push alerts after a Whatomate webhook): close the connection first so the
+// sender is not kept waiting, then continue. The per-minute cron job covers anything left over.
+if ($response->after !== null) {
+    ignore_user_abort(true);
+    if (function_exists('fastcgi_finish_request')) {
+        fastcgi_finish_request();
+    } elseif (function_exists('litespeed_finish_request')) {
+        litespeed_finish_request();
+    } else {
+        @ob_end_flush();
+        flush();
+    }
+    try {
+        ($response->after)();
+    } catch (Throwable $e) {
+        $app->logger->error('Deferred task failed', ['type' => $e::class, 'error' => $e->getMessage()]);
+    }
+}

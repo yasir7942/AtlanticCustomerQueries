@@ -40,7 +40,17 @@ final class Context
         public readonly UserService $users,
         public readonly WebsiteService $websites,
         public readonly CredentialService $credentials,
+        private readonly ?\Closure $notificationsFactory = null,
     ) {
+    }
+
+    /** Mobile notification services (Notifications menu). Built on first use only. */
+    public function notifications(): \App\Notifications\NotificationServices
+    {
+        if ($this->notificationsFactory === null) {
+            throw new \LogicException('Notification services are not available.');
+        }
+        return ($this->notificationsFactory)();
     }
 
     public function user(): ?array

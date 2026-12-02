@@ -18,6 +18,15 @@ final class Config
         $bool = static fn (string $k, bool $d): bool => filter_var($get($k, $d ? 'true' : 'false'), FILTER_VALIDATE_BOOLEAN);
 
         $appUrl = rtrim($get('APP_URL', 'http://localhost'), '/');
+
+        // Notification settings (NOTIFY_*) are kept raw here and validated by App\Notifications\NotifySettings,
+        // so a notification misconfiguration can never stop the inquiry pages from loading.
+        $notify = [];
+        foreach ($overrides + $env as $key => $value) {
+            if (str_starts_with((string) $key, 'NOTIFY_')) {
+                $notify[substr((string) $key, 7)] = (string) $value;
+            }
+        }
         $basePath = rtrim((string) (parse_url($appUrl, PHP_URL_PATH) ?? ''), '/');
 
         return new self([
@@ -49,6 +58,7 @@ final class Config
             ],
             'trusted_proxies' => array_values(array_filter(array_map('trim', explode(',', $get('TRUSTED_PROXIES', ''))))),
             'diagnostics_retention_days' => max(1, (int) $get('DIAGNOSTICS_RETENTION_DAYS', '30')),
+            'notify' => $notify,
         ]);
     }
 

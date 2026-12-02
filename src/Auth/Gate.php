@@ -23,6 +23,8 @@ final class Gate
         'websites.connection' => ['developer'],     // connection settings, keys, guides, connector downloads
         'audit.read' => ['developer', 'director'],
         'diagnostics.read' => ['developer'],
+        'notifications.view' => ['developer', 'director'],   // mobile alert status, phones, deliveries
+        'notifications.manage' => ['developer'],             // Whatomate organizations, secrets, API keys, test pushes
     ];
 
     public static function allows(?array $user, string $ability): bool

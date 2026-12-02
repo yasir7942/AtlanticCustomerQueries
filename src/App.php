@@ -19,6 +19,8 @@ use App\Domain\WebsiteService;
 use App\Http\Request;
 use App\Http\Response;
 use App\Http\Router;
+use App\Notifications\Api\NotificationApi;
+use App\Notifications\NotificationServices;
 use App\Support\Config;
 use App\Support\Csrf;
 use App\Support\Database;
@@ -41,6 +43,7 @@ final class App
     private Router $router;
     private ?Database $db;
     public readonly Logger $logger;
+    private ?NotificationServices $notifications = null;
 
     public function __construct(public readonly Config $config, ?Database $db = null)
     {
@@ -58,6 +61,18 @@ final class App
     public function db(): Database
     {
         return $this->db ??= Database::connect($this->config->get('db'));
+    }
+
+    /** Mobile notification feature (Whatomate webhooks → Expo push), built on first use. */
+    public function notifications(): NotificationServices
+    {
+        return $this->notifications ??= new NotificationServices($this->config, $this->db(), $this->logger);
+    }
+
+    /** Tests inject fakes (HTTP, clock, Whatomate directory) here. */
+    public function setNotifications(?NotificationServices $services): void
+    {
+        $this->notifications = $services;
     }
 
     private function routes(): void
@@ -106,6 +121,26 @@ final class App
         $r->add('POST', '/users/{id}/websites', [Controllers\UserController::class, 'assign'], ['ability' => 'websites.assign']);
         $r->add('GET', '/audit', [Controllers\AuditController::class, 'index'], ['ability' => 'audit.read']);
         $r->add('GET', '/diagnostics', [Controllers\AuditController::class, 'diagnostics'], ['ability' => 'diagnostics.read']);
+        // Notifications (Atlantic Chat mobile alerts): Directors view, Developers manage
+        $n = Controllers\NotificationController::class;
+        $r->add('GET', '/notifications', [$n, 'overview'], ['ability' => 'notifications.view']);
+        $r->add('GET', '/notifications/setup', [$n, 'setup'], ['ability' => 'notifications.view']);
+        $r->add('GET', '/notifications/organizations', [$n, 'organizations'], ['ability' => 'notifications.view']);
+        $r->add('GET', '/notifications/organizations/new', [$n, 'createOrganization'], ['ability' => 'notifications.manage']);
+        $r->add('POST', '/notifications/organizations', [$n, 'storeOrganization'], ['ability' => 'notifications.manage']);
+        $r->add('GET', '/notifications/organizations/{id}', [$n, 'showOrganization'], ['ability' => 'notifications.view']);
+        $r->add('POST', '/notifications/organizations/{id}', [$n, 'updateOrganization'], ['ability' => 'notifications.manage']);
+        $r->add('POST', '/notifications/organizations/{id}/api-key', [$n, 'updateApiKey'], ['ability' => 'notifications.manage']);
+        $r->add('POST', '/notifications/organizations/{id}/rotate-secret', [$n, 'rotateSecret'], ['ability' => 'notifications.manage']);
+        $r->add('POST', '/notifications/organizations/{id}/check', [$n, 'checkOrganization'], ['ability' => 'notifications.manage']);
+        $r->add('POST', '/notifications/organizations/{id}/status', [$n, 'organizationStatus'], ['ability' => 'notifications.manage']);
+        $r->add('GET', '/notifications/devices', [$n, 'devices'], ['ability' => 'notifications.view']);
+        $r->add('POST', '/notifications/devices/{id}/deactivate', [$n, 'deactivateDevice'], ['ability' => 'notifications.manage']);
+        $r->add('POST', '/notifications/devices/{id}/test', [$n, 'testPush'], ['ability' => 'notifications.manage']);
+        $r->add('GET', '/notifications/deliveries', [$n, 'deliveries'], ['ability' => 'notifications.view']);
+        $r->add('GET', '/notifications/deliveries/{id}', [$n, 'showEvent'], ['ability' => 'notifications.view']);
+        $r->add('GET', '/notifications/issues', [$n, 'issues'], ['ability' => 'notifications.view']);
+        $r->add('POST', '/notifications/issues/resolve', [$n, 'resolveIssue'], ['ability' => 'notifications.manage']);
     }
 
     public function handle(Request $request, ?Session $session = null): Response
@@ -117,6 +152,9 @@ final class App
             return $this->withSecurityHeaders($this->handleWeb($request, $session), $request);
         } catch (\Throwable $e) {
             $this->logger->error('Unhandled exception', ['type' => $e::class, 'error' => $e->getMessage(), 'at' => $e->getFile() . ':' . $e->getLine()]);
+            if (str_starts_with($request->path, NotificationApi::PREFIX . '/')) {
+                return $this->withApiHeaders(Response::json(['error' => 'server_error', 'message' => 'Unexpected server error. Try again shortly.'], 500));
+            }
             if (str_starts_with($request->path, '/api/')) {
                 return $this->withApiHeaders(Response::json(['ok' => false, 'error' => ['code' => 'server_error', 'message' => 'Unexpected server error. Retry with the same submission_id.']], 500));
             }
@@ -127,6 +165,9 @@ final class App
 
     private function handleApi(Request $request): Response
     {
+        if ($request->path === NotificationApi::PREFIX || str_starts_with($request->path, NotificationApi::PREFIX . '/')) {
+            return (new NotificationApi($this->notifications()))->handle($request);
+        }
         if ($request->path !== '/api/v1/submissions') {
             return Response::json(['ok' => false, 'error' => ['code' => 'not_found', 'message' => 'Unknown endpoint. Use POST /api/v1/submissions.']], 404);
         }
@@ -168,6 +209,7 @@ final class App
             new UserService($db, $audit),
             new WebsiteService($db, $audit, $credentials),
             $credentials,
+            fn (): NotificationServices => $this->notifications(),
         );
         $view->share('ctx', $ctx);
         $view->share('appName', (string) $this->config->get('name'));

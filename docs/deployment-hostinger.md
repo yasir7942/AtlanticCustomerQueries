@@ -109,8 +109,9 @@ This signs the account out on every device, clears the sign-in lockout and write
 | Schedule | Command |
 |---|---|
 | Daily 02:15 | `/usr/bin/php /home/u123456789/domains/inquiries.example.com/inquiry-app/bin/backup.php --keep=14` |
+| Every minute (`* * * * *`), only when mobile notifications are used | `/usr/bin/php /home/u123456789/domains/inquiries.example.com/inquiry-app/bin/notifications.php cron` |
 
-Rate-limit counters and API diagnostics are pruned automatically during normal requests, so no other cron job is needed.
+Rate-limit counters and API diagnostics are pruned automatically during normal requests. The notification cron job retries temporary push failures, checks delivery receipts and erases old message previews; alerts themselves are sent immediately when Whatomate calls the webhook. Full notification setup: [notifications.md](notifications.md).
 
 ## 9. Backups and restore
 
@@ -126,6 +127,7 @@ Rate-limit counters and API diagnostics are pruned automatically during normal r
 3. `curl -i https://inquiries.example.com/api/v1/submissions` returns `405` JSON.
 4. Sign in, register a website, create a key, and send the test request from the API Connect page; it appears in the inbox and under **Last successful submission**.
 5. Set `APP_DEBUG=false` and confirm an error page shows no stack trace. Errors are written to `inquiry-app/storage/logs/app-YYYY-MM-DD.log` and `php-error.log`.
+6. Mobile notifications (if used): Notifications → Setup shows every item OK, and `https://inquiries.example.com/api/notifications/v1/health` returns `"status":"ok"` after the cron job has run.
 
 ## 11. Updating
 

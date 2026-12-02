@@ -51,3 +51,6 @@ wp-config.php
 # Always keep the prebuilt WordPress plugin ZIP in the repository
 !/dist/
 !/dist/*.zip
+
+# Standalone production SQL for the notification tables (phpMyAdmin import)
+!/database/notifications-mysql.sql

@@ -15,6 +15,14 @@ final class Response
     /** @var (callable():void)|null */
     public $stream = null;
 
+    /**
+     * Work to run after the response has been sent and the connection closed (public/index.php).
+     * Used to send push alerts right after a webhook is acknowledged.
+     *
+     * @var (callable():void)|null
+     */
+    public $after = null;
+
     public function __construct(public string $body = '', public int $status = 200, array $headers = [])
     {
         foreach ($headers as $k => $v) {

@@ -7,6 +7,7 @@ One inbox for contact inquiries, quotation requests and sample requests from man
 - **Roles**: Developer, Director, User, enforced on the server (see the matrix below). No public signup.
 - **Intake API** `POST /api/v1/submissions` with per-website bearer keys, idempotent retries, clear errors and throttling.
 - **Connectors**: plain PHP, Laravel, CodeIgniter 4, Next.js App Router, WordPress plugin (Contact Form 7, Elementor Pro, custom forms) plus `functions.php` snippets, Shopify app proxy relay.
+- **Mobile notifications** (Notifications menu): push alerts to the Atlantic Chat app for new WhatsApp messages in Whatomate. Whatomate webhooks → MySQL queue → Expo push, with phone registration checked against Whatomate sign-in. Replaces the former separate `notification-service-php`. See [docs/notifications.md](docs/notifications.md).
 
 ## Contents
 
@@ -17,10 +18,12 @@ One inbox for contact inquiries, quotation requests and sample requests from man
 | `templates/` | server-rendered views |
 | `database/migrations/` | MariaDB schema |
 | `database/fixtures/seed.php` | synthetic demo data |
-| `bin/` | CLI: `migrate.php`, `create-developer.php`, `reset-password.php`, `backup.php`, `build-wordpress-plugin.php` |
+| `bin/` | CLI: `migrate.php`, `create-developer.php`, `reset-password.php`, `backup.php`, `build-wordpress-plugin.php`, `notifications.php` (notification cron and tools) |
+| `src/Notifications/` | mobile notifications: Whatomate webhook, phone registration, recipient lookup, Expo push queue |
+| `database/notifications-mysql.sql` | the notification tables as one phpMyAdmin import file (same as migration `003_notifications.sql`) |
 | `integrations/` | connector source for each platform; WordPress plugin source |
 | `dist/atlantic-inquiry-connector.zip` | installable WordPress plugin |
-| `docs/` | [API](docs/api.md), [SQLite mapping](docs/sqlite-mapping.md), [Hostinger deployment](docs/deployment-hostinger.md), [security review](docs/security-review.md), [integration guides](docs/integrations/) |
+| `docs/` | [API](docs/api.md), [SQLite mapping](docs/sqlite-mapping.md), [Hostinger deployment](docs/deployment-hostinger.md), [mobile notifications](docs/notifications.md), [security review](docs/security-review.md), [integration guides](docs/integrations/) |
 | `tests/` | test runner, end-to-end tests, WordPress stand-in harness |
 | `reference/inquiries.sqlite` | supplied compatibility reference (never deploy) |
 
@@ -37,7 +40,7 @@ One inbox for contact inquiries, quotation requests and sample requests from man
 
 ## Local setup (Windows + XAMPP)
 
-The project lives in `D:\xampp\htdocs\AtlanticCustomerQueries`. The root `.htaccess` rewrites every request into `public/`, so `.env`, source and the SQLite reference are not reachable over HTTP.
+The project lives in `D:\xampp\htdocs\AtlanticCustomerQueries\AtlanticCustomerQueries` (the outer folder also holds `mobile-app/`; its `.htaccess` hands every request to this application, so the URL stays `http://localhost/AtlanticCustomerQueries` and nothing from `mobile-app/` is served). This folder's `.htaccess` rewrites every request into `public/`, so `.env`, source and the SQLite reference are not reachable over HTTP.
 
 1. **Enable `pdo_mysql`** in `D:\xampp\php\php.ini` (it is currently commented out): change `;extension=pdo_mysql` to `extension=pdo_mysql` (optionally also `extension=zip`), save, then restart Apache in the XAMPP Control Panel. Until then, run CLI commands with `php -d extension=pdo_mysql …` as shown below.
 2. Install the autoloader and create `.env`:
@@ -87,6 +90,8 @@ The runner **drops and recreates** `DB_TEST_NAME` (default `atlantic_inquiries_t
 | Connection settings, keys, API Connect page, connector downloads | Yes | No | No |
 | Business audit log | Yes | Yes | No |
 | Technical connection diagnostics | Yes | No | No |
+| Notifications menu: status, phones, deliveries, issues (view) | Yes | Yes | No |
+| Notifications: add Whatomate organizations, secrets, API keys, stop phones, test alerts | Yes | No | No |
 | Own password and time zone | Yes | Yes | Yes |
 
 The sign-in page has a show/hide (eye) button on the password field and a **Remember me** box, ticked by default, that keeps the device signed in for `REMEMBER_DAYS` (default 30; `0` removes the option). Signing out, a password reset, deactivation or changing your password ends remembered sign-ins on other devices.
