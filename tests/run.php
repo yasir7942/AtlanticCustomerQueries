@@ -40,6 +40,14 @@ $server->pdo()->exec("DROP DATABASE IF EXISTS `{$testDb}`");
 $server->pdo()->exec("CREATE DATABASE `{$testDb}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
 
 require $root . '/bin/lib/migrations.php';
+// Tests start with mobile notifications NOT configured, whatever the local .env says;
+// notification tests supply their own NOTIFY_* values (tests/notify_kit.php).
+$notifyOff = [];
+foreach (array_keys(App\Support\Env::load($root . '/.env')) as $key) {
+    if (str_starts_with((string) $key, 'NOTIFY_')) {
+        $notifyOff[$key] = '';
+    }
+}
 $config = App\Support\Config::fromEnvFile($root, null, [
     'DB_NAME' => $testDb,
     'APP_URL' => 'http://inquiries.test',
@@ -47,7 +55,7 @@ $config = App\Support\Config::fromEnvFile($root, null, [
     'APP_DEBUG' => 'true',
     'API_REQUIRE_HTTPS' => 'true',
     'API_MAX_BODY_BYTES' => '65536',
-]);
+] + $notifyOff);
 $db = App\Support\Database::connect($config->get('db'));
 run_migrations($db, $root);
 

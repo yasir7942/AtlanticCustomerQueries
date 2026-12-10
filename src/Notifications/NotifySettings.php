@@ -33,7 +33,8 @@ final class NotifySettings
     public string $expoPushUrl = self::DEFAULT_EXPO_PUSH_URL;
     public string $expoReceiptsUrl = self::DEFAULT_EXPO_RECEIPTS_URL;
     public int $expoTimeoutSeconds = 15;
-    public string $androidChannelId = 'messages';
+    /** Must match the app's config.androidChannelId (new id whenever the alert sound changes). */
+    public string $androidChannelId = 'messages_v2';
     public string $categoryId = 'chat_message';
     public int $pushTtlSeconds = 3600;
     public bool $retryUncertain = true;
@@ -105,11 +106,11 @@ final class NotifySettings
         $s->expoReceiptsUrl = (string) $get('EXPO_RECEIPTS_URL', self::DEFAULT_EXPO_RECEIPTS_URL);
         $s->expoTimeoutSeconds = $int('EXPO_TIMEOUT_SECONDS', 15, 2, 60);
 
-        $s->androidChannelId = (string) $get('PUSH_ANDROID_CHANNEL_ID', 'messages');
+        $s->androidChannelId = (string) $get('PUSH_ANDROID_CHANNEL_ID', 'messages_v2');
         $s->categoryId = (string) $get('PUSH_CATEGORY_ID', 'chat_message');
         if (!preg_match('/^[A-Za-z0-9_]{1,64}$/', $s->androidChannelId) || !preg_match('/^[A-Za-z0-9_]{1,64}$/', $s->categoryId)) {
             $s->problems[] = 'NOTIFY_PUSH_ANDROID_CHANNEL_ID and NOTIFY_PUSH_CATEGORY_ID may only contain letters, digits and underscores.';
-            $s->androidChannelId = 'messages';
+            $s->androidChannelId = 'messages_v2';
             $s->categoryId = 'chat_message';
         }
         $s->pushTtlSeconds = $int('PUSH_TTL_SECONDS', 3600, 0, 2419200);

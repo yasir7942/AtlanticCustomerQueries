@@ -36,7 +36,7 @@ test($G, 'the alert carries organization and sender, and only routing identifier
     $m = $t->pushed[0];
     eq('Saudi Sales · Ahmed', $m['title']);
     eq('Is this item available?', $m['body']);
-    eq('messages', $m['channelId']);
+    eq('messages_v2', $m['channelId']);
     eq('high', $m['priority']);
     eq('chat_message', $m['categoryId']);
     eq(['type', 'v', 'orgId', 'contactId', 'messageId', 'account', 'eventId', 'uh'], array_keys($m['data']));

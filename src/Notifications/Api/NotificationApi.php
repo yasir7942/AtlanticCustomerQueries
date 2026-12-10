@@ -206,7 +206,9 @@ final class NotificationApi
         $response = Response::json(['status' => 'queued'], 202);
         if ($s->settings->sendImmediately) {
             $response->after = static function () use ($s): void {
-                @set_time_limit(60);
+                if (PHP_SAPI !== 'cli') {
+                    @set_time_limit(60); // web request only: never cap a CLI process (cron, test runner)
+                }
                 $s->runner()->runOnce(false);
             };
         }
