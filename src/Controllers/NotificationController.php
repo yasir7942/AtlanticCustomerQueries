@@ -244,6 +244,31 @@ final class NotificationController
         return $ctx->redirect('/notifications/devices');
     }
 
+    public function resumeDevice(Context $ctx): Response
+    {
+        $n = $ctx->notifications();
+        $id = (int) $ctx->request->params['id'];
+        $device = $n->devices()->find($id) ?? throw new NotFound();
+        if (!$n->devices()->reactivate($id, $n->clock()->now())) {
+            $ctx->flash('error', 'Only phones stopped by a Developer can be resumed. For other phones, open Atlantic Chat on the phone while signed in so it registers again.');
+            return $ctx->redirect('/notifications/devices?filter=inactive');
+        }
+        $ctx->audit->record($ctx->me(), 'notify.device.resume', 'notify_device', $id, (string) ($device['whatomate_user_email'] ?? $device['installation_id']));
+        $ctx->flash('success', 'Alerts to that phone are resumed.');
+        return $ctx->redirect('/notifications/devices');
+    }
+
+    public function deleteDevice(Context $ctx): Response
+    {
+        $n = $ctx->notifications();
+        $id = (int) $ctx->request->params['id'];
+        $device = $n->devices()->find($id) ?? throw new NotFound();
+        $n->devices()->delete($id);
+        $ctx->audit->record($ctx->me(), 'notify.device.delete', 'notify_device', $id, (string) ($device['whatomate_user_email'] ?? $device['installation_id']));
+        $ctx->flash('success', 'Phone removed. It registers again automatically the next time its user opens Atlantic Chat while signed in.');
+        return $ctx->redirect('/notifications/devices?filter=inactive');
+    }
+
     public function testPush(Context $ctx): Response
     {
         $n = $ctx->notifications();

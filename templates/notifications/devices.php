@@ -58,6 +58,15 @@ $reasons = [
                             <form method="post" action="<?= e($ctx->url('/notifications/devices/' . $d['id'] . '/deactivate')) ?>" class="inline-form" data-confirm="Stop alerts to this phone?">
                                 <?= $ctx->csrf->field() ?><button type="submit" class="btn btn-small btn-ghost">Stop alerts</button>
                             </form>
+                        <?php else: ?>
+                            <?php if ($d['deactivated_reason'] === 'admin'): ?>
+                                <form method="post" action="<?= e($ctx->url('/notifications/devices/' . $d['id'] . '/resume')) ?>" class="inline-form">
+                                    <?= $ctx->csrf->field() ?><button type="submit" class="btn btn-small">Resume alerts</button>
+                                </form>
+                            <?php endif; ?>
+                            <form method="post" action="<?= e($ctx->url('/notifications/devices/' . $d['id'] . '/delete')) ?>" class="inline-form" data-confirm="Delete this phone? It registers again when its user next opens Atlantic Chat.">
+                                <?= $ctx->csrf->field() ?><button type="submit" class="btn btn-small btn-ghost">Delete</button>
+                            </form>
                         <?php endif; ?>
                     </td>
                 <?php endif; ?>

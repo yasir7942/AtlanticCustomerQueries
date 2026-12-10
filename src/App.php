@@ -136,6 +136,8 @@ final class App
         $r->add('POST', '/notifications/organizations/{id}/status', [$n, 'organizationStatus'], ['ability' => 'notifications.manage']);
         $r->add('GET', '/notifications/devices', [$n, 'devices'], ['ability' => 'notifications.view']);
         $r->add('POST', '/notifications/devices/{id}/deactivate', [$n, 'deactivateDevice'], ['ability' => 'notifications.manage']);
+        $r->add('POST', '/notifications/devices/{id}/resume', [$n, 'resumeDevice'], ['ability' => 'notifications.manage']);
+        $r->add('POST', '/notifications/devices/{id}/delete', [$n, 'deleteDevice'], ['ability' => 'notifications.manage']);
         $r->add('POST', '/notifications/devices/{id}/test', [$n, 'testPush'], ['ability' => 'notifications.manage']);
         $r->add('GET', '/notifications/deliveries', [$n, 'deliveries'], ['ability' => 'notifications.view']);
         $r->add('GET', '/notifications/deliveries/{id}', [$n, 'showEvent'], ['ability' => 'notifications.view']);

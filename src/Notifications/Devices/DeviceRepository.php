@@ -110,6 +110,23 @@ final class DeviceRepository
         );
     }
 
+    /** Turn alerts back on for a phone a Developer stopped. Returns false if it was not stopped by a Developer. */
+    public function reactivate(int $id, int $now): bool
+    {
+        $stmt = $this->db->run(
+            "UPDATE notify_devices SET active = 1, deactivated_reason = NULL, deactivated_at = NULL, updated_at = ?
+             WHERE id = ? AND active = 0 AND deactivated_reason = 'admin'",
+            [$now, $id]
+        );
+        return $stmt->rowCount() > 0;
+    }
+
+    /** Remove a phone (its delivery history goes with it). The app registers a new row when it next opens. */
+    public function delete(int $id): void
+    {
+        $this->db->run('DELETE FROM notify_devices WHERE id = ?', [$id]);
+    }
+
     /**
      * @return array{rows: list<array<string, mixed>>, total: int}
      */
