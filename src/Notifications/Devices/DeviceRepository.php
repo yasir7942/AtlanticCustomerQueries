@@ -124,7 +124,10 @@ final class DeviceRepository
     /** Remove a phone (its delivery history goes with it). The app registers a new row when it next opens. */
     public function delete(int $id): void
     {
-        $this->db->run('DELETE FROM notify_devices WHERE id = ?', [$id]);
+        $this->db->transaction(static function (Database $db) use ($id): void {
+            $db->run('DELETE r FROM notify_mobile_reads r JOIN notify_devices d ON d.installation_id = r.installation_id WHERE d.id = ?', [$id]);
+            $db->run('DELETE FROM notify_devices WHERE id = ?', [$id]);
+        });
     }
 
     /**

@@ -298,7 +298,12 @@ final class NotifyKit
     public function request(string $method, string $path, array $headers = [], string $body = '', bool $runAfter = false): Response
     {
         $headers += $body !== '' ? ['Content-Type' => 'application/json', 'Content-Length' => (string) strlen($body)] : [];
-        $res = T::$app->handle(new Request($method, '/api/notifications' . $path, [], [], $headers, $body, ['REMOTE_ADDR' => '203.0.113.9', 'HTTPS' => 'on']));
+        $query = [];
+        if (str_contains($path, '?')) {
+            [$path, $qs] = explode('?', $path, 2);
+            parse_str($qs, $query);
+        }
+        $res = T::$app->handle(new Request($method, '/api/notifications' . $path, $query, [], $headers, $body, ['REMOTE_ADDR' => '203.0.113.9', 'HTTPS' => 'on']));
         if ($runAfter && $res->after !== null) {
             ($res->after)();
         }
@@ -383,7 +388,7 @@ function notify_reset(): void
 {
     $pdo = T::db()->pdo();
     $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
-    foreach (['notify_deliveries', 'notify_events', 'notify_devices', 'notify_organizations', 'notify_provider_issues', 'notify_directory_cache', 'notify_runtime'] as $t) {
+    foreach (['notify_deliveries', 'notify_events', 'notify_devices', 'notify_organizations', 'notify_provider_issues', 'notify_directory_cache', 'notify_runtime', 'notify_mobile_reads'] as $t) {
         $pdo->exec("TRUNCATE TABLE {$t}");
     }
     $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');

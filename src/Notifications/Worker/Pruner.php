@@ -31,6 +31,8 @@ final class Pruner
             [$now - max(90, $this->settings->retentionDays) * 86400]
         )->rowCount();
         $cache = $this->db->run('DELETE FROM notify_directory_cache WHERE expires_at < ?', [$now])->rowCount();
+        // Unread cursors of phones that no longer exist (pruned above or deleted by a Developer).
+        (new \App\Notifications\Devices\MobileReadRepository($this->db))->pruneOrphans();
 
         return ['previews_cleared' => $cleared, 'events_deleted' => $events, 'devices_deleted' => $devices, 'cache_deleted' => $cache];
     }

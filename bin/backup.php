@@ -29,17 +29,25 @@ $tables = array_column($db->all('SHOW FULL TABLES WHERE Table_type = "BASE TABLE
 foreach ($tables as $table) {
     $create = $db->one("SHOW CREATE TABLE `{$table}`");
     gzwrite($gz, "DROP TABLE IF EXISTS `{$table}`;\n" . $create['Create Table'] . ";\n\n");
-    $stmt = $pdo->query("SELECT * FROM `{$table}`");
+    // Generated columns (notify_devices.active_token) cannot be inserted into: dump the real columns only.
+    $columns = [];
+    foreach ($db->all("SHOW COLUMNS FROM `{$table}`") as $col) {
+        if (stripos((string) $col['Extra'], 'GENERATED') === false) {
+            $columns[] = '`' . $col['Field'] . '`';
+        }
+    }
+    $columnList = implode(', ', $columns);
+    $stmt = $pdo->query("SELECT {$columnList} FROM `{$table}`");
     $batch = [];
     while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
         $batch[] = '(' . implode(',', array_map(static fn ($v) => $v === null ? 'NULL' : $pdo->quote((string) $v), $row)) . ')';
         if (count($batch) === 200) {
-            gzwrite($gz, "INSERT INTO `{$table}` VALUES\n" . implode(",\n", $batch) . ";\n");
+            gzwrite($gz, "INSERT INTO `{$table}` ({$columnList}) VALUES\n" . implode(",\n", $batch) . ";\n");
             $batch = [];
         }
     }
     if ($batch) {
-        gzwrite($gz, "INSERT INTO `{$table}` VALUES\n" . implode(",\n", $batch) . ";\n");
+        gzwrite($gz, "INSERT INTO `{$table}` ({$columnList}) VALUES\n" . implode(",\n", $batch) . ";\n");
     }
     gzwrite($gz, "\n");
 }

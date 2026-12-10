@@ -9,6 +9,7 @@ use App\Http\Response;
 use App\Notifications\Devices\DeviceService;
 use App\Notifications\NotificationServices;
 use App\Notifications\Queue\DeliveryRepository;
+use App\Notifications\Support\Uuid;
 use App\Notifications\Webhook\IncomingMessage;
 use App\Notifications\Webhook\SignatureVerifier;
 use App\Notifications\Worker\Runner;
@@ -20,6 +21,9 @@ use App\Notifications\Worker\Runner;
  *   POST   /api/notifications/v1/devices                           register this phone   (Whatomate session)
  *   GET    /api/notifications/v1/devices/{installation_id}         registration status   (Whatomate session)
  *   DELETE /api/notifications/v1/devices/{installation_id}         unregister            (session or X-Device-Secret)
+ *   GET    /api/notifications/v1/devices/{installation_id}/unread  this phone's unread counts per chat (?organization_id=)
+ *   POST   /api/notifications/v1/devices/{installation_id}/read    chat opened on this phone {organization_id, contact_id}
+ *   POST   /api/notifications/v1/devices/{installation_id}/read-all  mark all chats read on this phone
  *   POST   /api/notifications/v1/webhooks/whatomate/{webhook_id}   Whatomate webhook     (HMAC signature)
  *
  * The phone proves who it is with its Whatomate session ("Authorization: Bearer <whm_access>"),
@@ -53,6 +57,9 @@ final class NotificationApi
                     'DELETE' => $this->unregister($request, rawurldecode($m[1])),
                     default => self::error(new ApiError(405, 'method_not_allowed', 'Use GET or DELETE.', ['Allow' => 'GET, DELETE'])),
                 };
+            }
+            if (preg_match('#^/v1/devices/([^/]+)/(unread|read|read-all)$#', $path, $m)) {
+                return $this->only($request, $m[2] === 'unread' ? 'GET' : 'POST') ?? $this->mobileUnread($request, rawurldecode($m[1]), $m[2]);
             }
             if (preg_match('#^/v1/webhooks/whatomate/([A-Za-z0-9_-]{1,128})$#', $path, $m)) {
                 return $this->only($request, 'POST') ?? $this->webhook($request, $m[1]);
@@ -104,6 +111,65 @@ final class NotificationApi
         $this->throttle($request);
         $user = $this->services->sessionVerifier()->verify($request);
         return Response::json($this->services->deviceService()->register($user, $this->jsonBody($request)));
+    }
+
+    /**
+     * Per-phone unread state, independent of Whatomate's web read state. The phone must be
+     * registered to the Whatomate user making the request.
+     */
+    private function mobileUnread(Request $request, string $installationId, string $action): Response
+    {
+        $installationId = DeviceService::installationId($installationId);
+        // Phones poll this; staff phones on one office network share an IP, so the limit is per
+        // installation, with a much larger cap per IP against abuse.
+        $limit = $this->services->settings->deviceRequestsPerMinute;
+        $ip = $request->ip((array) $this->services->config->get('trusted_proxies', []));
+        $limiter = $this->services->rateLimiter();
+        foreach ([['notify-unread-ip|' . $ip, $limit * 10], ['notify-unread|' . $installationId, max(20, $limit)]] as [$bucket, $max]) {
+            $hit = $limiter->hit($bucket, $max, 60);
+            if (!$hit['allowed']) {
+                throw new ApiError(429, 'rate_limited', 'Too many requests. Try again shortly.', ['Retry-After' => (string) $hit['retry_after']]);
+            }
+        }
+        $user = $this->services->sessionVerifier()->verify($request);
+        $device = $this->services->devices()->findByInstallation($installationId);
+        if ($device === null || (string) $device['whatomate_user_id'] !== $user->userId) {
+            throw new ApiError(403, 'not_device_owner', 'This installation is not registered to you.');
+        }
+        $reads = $this->services->mobileReads();
+        $now = $this->services->clock()->now();
+        if ($action === 'read-all') {
+            $reads->markAllRead($installationId, $now);
+            return Response::json(['ok' => true]);
+        }
+        $body = $action === 'read' ? $this->jsonBody($request) : [];
+        $orgId = strtolower($action === 'read' ? (string) ($body['organization_id'] ?? '') : $request->query('organization_id'));
+        if (!Uuid::isValid($orgId)) {
+            throw new ApiError(422, 'invalid_organization_id', 'organization_id must be a UUID.');
+        }
+        if ($action === 'unread') {
+            // Organizations without a working webhook have no events: the app must not show them as all read.
+            if (!$reads->isTracked($orgId)) {
+                return Response::json(['organization_id' => $orgId, 'tracked' => false, 'counts' => (object) [], 'total' => 0]);
+            }
+            $counts = $reads->counts($installationId, $orgId, (int) $device['created_at']);
+            return Response::json(['organization_id' => $orgId, 'tracked' => true, 'counts' => (object) $counts, 'total' => array_sum($counts)]);
+        }
+        $contactId = strtolower((string) ($body['contact_id'] ?? ''));
+        if (!Uuid::isValid($contactId)) {
+            throw new ApiError(422, 'invalid_contact_id', 'contact_id must be a UUID.');
+        }
+        // Timestamp (Whatomate's clock) of the newest message the phone showed; optional.
+        $seenAt = null;
+        if (isset($body['seen_at'])) {
+            $ts = is_string($body['seen_at']) ? strtotime($body['seen_at']) : false;
+            if ($ts === false) {
+                throw new ApiError(422, 'invalid_seen_at', 'seen_at must be an ISO 8601 date-time.');
+            }
+            $seenAt = $ts;
+        }
+        $reads->markContactRead($installationId, $orgId, $contactId, $seenAt, $now);
+        return Response::json(['ok' => true]);
     }
 
     private function status(Request $request, string $installationId): Response

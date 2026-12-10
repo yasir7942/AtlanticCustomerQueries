@@ -98,6 +98,11 @@ final class NotificationServices
         return new DeviceRepository($this->db);
     }
 
+    public function mobileReads(): \App\Notifications\Devices\MobileReadRepository
+    {
+        return new \App\Notifications\Devices\MobileReadRepository($this->db);
+    }
+
     public function providerIssues(): ProviderIssueRepository
     {
         return new ProviderIssueRepository($this->db);
