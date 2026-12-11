@@ -240,6 +240,9 @@ final class NotificationApi
             throw new ApiError(400, 'invalid_payload');
         }
         $event = $payload['event'];
+        // Watomate Report: keep a copy of verified message events for analytics. Never throws and
+        // never changes the response or the alert flow below.
+        (new \App\WatomateReport\ReportServices($s))->recorder()->record($org, $event, $payload);
         if ($event === 'test') {
             $s->organizations()->touch($org->id, 'last_test_at');
             $s->logger->info('Notification webhook test received', ['org' => $org->key()]);

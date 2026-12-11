@@ -25,6 +25,8 @@ final class Gate
         'diagnostics.read' => ['developer'],
         'notifications.view' => ['developer', 'director'],   // mobile alert status, phones, deliveries
         'notifications.manage' => ['developer'],             // Whatomate organizations, secrets, API keys, test pushes
+        'watomate_report.view' => ['developer', 'director'], // campaign/engagement reports incl. customer names, numbers, messages
+        'watomate_report.manage' => ['developer'],           // report connection settings, sync, webhook tests
     ];
 
     public static function allows(?array $user, string $ability): bool

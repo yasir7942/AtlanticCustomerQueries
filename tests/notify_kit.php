@@ -388,7 +388,7 @@ function notify_reset(): void
 {
     $pdo = T::db()->pdo();
     $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
-    foreach (['notify_deliveries', 'notify_events', 'notify_devices', 'notify_organizations', 'notify_provider_issues', 'notify_directory_cache', 'notify_runtime', 'notify_mobile_reads'] as $t) {
+    foreach (['notify_deliveries', 'notify_events', 'notify_devices', 'notify_organizations', 'notify_provider_issues', 'notify_directory_cache', 'notify_runtime', 'notify_mobile_reads', 'wr_messages', 'wr_recipients', 'wr_campaigns', 'wr_contacts', 'wr_sync_log', 'wr_org_state'] as $t) {
         $pdo->exec("TRUNCATE TABLE {$t}");
     }
     $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');

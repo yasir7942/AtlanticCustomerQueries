@@ -14,6 +14,9 @@ if ($user !== null && (int) $user['must_change_password'] !== 1) {
         $ecommerce[] = ['/websites', 'Ecommerce Websites', str_starts_with($path, '/websites')];
     }
     $nav[] = [null, 'WhatsApp Ecommerce', $ecommerce];
+    if ($ctx->can('watomate_report.view')) {
+        $nav[] = ['/watomate-report', 'Watomate Report', str_starts_with($path, '/watomate-report')];
+    }
     if ($ctx->can('users.manage')) {
         $nav[] = ['/users', 'Users', str_starts_with($path, '/users')];
     }

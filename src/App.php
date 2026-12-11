@@ -143,6 +143,26 @@ final class App
         $r->add('GET', '/notifications/deliveries/{id}', [$n, 'showEvent'], ['ability' => 'notifications.view']);
         $r->add('GET', '/notifications/issues', [$n, 'issues'], ['ability' => 'notifications.view']);
         $r->add('POST', '/notifications/issues/resolve', [$n, 'resolveIssue'], ['ability' => 'notifications.manage']);
+        // Watomate Report (WhatsApp campaign and customer engagement analytics): Directors view, Developers manage
+        $w = Controllers\WatomateReportController::class;
+        $r->add('GET', '/watomate-report', [$w, 'dashboard'], ['ability' => 'watomate_report.view']);
+        $r->add('GET', '/watomate-report/campaigns', [$w, 'campaigns'], ['ability' => 'watomate_report.view']);
+        $r->add('GET', '/watomate-report/campaigns/export', [$w, 'exportCampaigns'], ['ability' => 'watomate_report.view']);
+        $r->add('GET', '/watomate-report/campaigns/{id}', [$w, 'campaign'], ['ability' => 'watomate_report.view']);
+        $r->add('GET', '/watomate-report/campaigns/{id}/export', [$w, 'exportEngagement'], ['ability' => 'watomate_report.view']);
+        $r->add('GET', '/watomate-report/engagement', [$w, 'engagement'], ['ability' => 'watomate_report.view']);
+        $r->add('GET', '/watomate-report/engagement/export', [$w, 'exportEngagement'], ['ability' => 'watomate_report.view']);
+        $r->add('GET', '/watomate-report/organization', [$w, 'organization'], ['ability' => 'watomate_report.view']);
+        $r->add('GET', '/watomate-report/organization/export', [$w, 'exportOrganization'], ['ability' => 'watomate_report.view']);
+        $r->add('GET', '/watomate-report/customers/{id}', [$w, 'customer'], ['ability' => 'watomate_report.view']);
+        $r->add('POST', '/watomate-report/customers/{id}/refresh', [$w, 'refreshCustomer'], ['ability' => 'watomate_report.view']);
+        $r->add('GET', '/watomate-report/connection', [$w, 'connection'], ['ability' => 'watomate_report.manage']);
+        $r->add('POST', '/watomate-report/connection/{id}/test', [$w, 'testConnection'], ['ability' => 'watomate_report.manage']);
+        $r->add('POST', '/watomate-report/connection/{id}/sync', [$w, 'syncNow'], ['ability' => 'watomate_report.manage']);
+        $r->add('POST', '/watomate-report/connection/{id}/settings', [$w, 'saveSettings'], ['ability' => 'watomate_report.manage']);
+        $r->add('POST', '/watomate-report/connection/{id}/webhook-check', [$w, 'checkWebhook'], ['ability' => 'watomate_report.manage']);
+        $r->add('POST', '/watomate-report/connection/{id}/webhook-test', [$w, 'testWebhook'], ['ability' => 'watomate_report.manage']);
+        $r->add('POST', '/watomate-report/connection/{id}/recalculate', [$w, 'recalculate'], ['ability' => 'watomate_report.manage']);
     }
 
     public function handle(Request $request, ?Session $session = null): Response
