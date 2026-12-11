@@ -16,7 +16,10 @@ if ($filter->to !== null) { $chips[] = ['To', date_create($filter->to)->format('
 if (!$filter->includeTests) { $chips[] = ['Tests', 'Hidden', 'tests']; }
 ?>
 <div class="page-head">
-    <h1>Inbox</h1>
+    <div>
+        <p class="crumb muted">WhatsApp Ecommerce</p>
+        <h1>Inbox</h1>
+    </div>
     <div class="head-actions">
         <?php if ($canDelete && $testCount > 0): ?>
             <form method="post" action="<?= e($ctx->url('/inbox/delete-tests')) ?>"

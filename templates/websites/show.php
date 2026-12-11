@@ -10,7 +10,7 @@ $total = (int) ($stats['total'] ?? 0);
 ?>
 <div class="page-head">
     <div>
-        <p class="crumb"><a href="<?= e($ctx->url('/websites')) ?>">← Websites</a></p>
+        <p class="crumb"><a href="<?= e($ctx->url('/websites')) ?>">← Ecommerce Websites</a></p>
         <h1><?= e($site['name']) ?> <span class="status status-site-<?= e($site['status']) ?>"><?= e(ucfirst($site['status'])) ?></span></h1>
         <p class="muted"><?= e($site['domain']) ?> · <?= e(WebsiteService::PLATFORMS[$site['platform']] ?? $site['platform']) ?>
             · <a href="<?= e($ctx->url('/inbox', ['website' => $site['id']])) ?>"><?= e(number_format($total)) ?> inquiries</a>

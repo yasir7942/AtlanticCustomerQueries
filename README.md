@@ -7,7 +7,7 @@ One inbox for contact inquiries, quotation requests and sample requests from man
 - **Roles**: Developer, Director, User, enforced on the server (see the matrix below). No public signup.
 - **Intake API** `POST /api/v1/submissions` with per-website bearer keys, idempotent retries, clear errors and throttling.
 - **Connectors**: plain PHP, Laravel, CodeIgniter 4, Next.js App Router, WordPress plugin (Contact Form 7, Elementor Pro, custom forms) plus `functions.php` snippets, Shopify app proxy relay.
-- **Mobile notifications** (Notifications menu): push alerts to the Atlantic Chat app for new WhatsApp messages in Whatomate. Whatomate webhooks → MySQL queue → Expo push, with phone registration checked against Whatomate sign-in. Replaces the former separate `notification-service-php`. See [docs/notifications.md](docs/notifications.md).
+- **Mobile notifications** (Mobile App Notification menu): push alerts to the Atlantic Chat app for new WhatsApp messages in Whatomate. Whatomate webhooks → MySQL queue → Expo push, with phone registration checked against Whatomate sign-in. Replaces the former separate `notification-service-php`. See [docs/notifications.md](docs/notifications.md).
 
 ## Contents
 
@@ -90,7 +90,7 @@ The runner **drops and recreates** `DB_TEST_NAME` (default `atlantic_inquiries_t
 | Connection settings, keys, API Connect page, connector downloads | Yes | No | No |
 | Business audit log | Yes | Yes | No |
 | Technical connection diagnostics | Yes | No | No |
-| Notifications menu: status, phones, deliveries, issues (view) | Yes | Yes | No |
+| Mobile App Notification menu: status, phones, deliveries, issues (view) | Yes | Yes | No |
 | Notifications: add Whatomate organizations, secrets, API keys, stop phones, test alerts | Yes | No | No |
 | Own password and time zone | Yes | Yes | Yes |
 
@@ -100,7 +100,7 @@ New accounts can get a **temporary password** (shown once; must be changed at fi
 
 ### Connecting a website
 
-1. **Websites → Register website** (Developer): name, domain, platform.
+1. **WhatsApp Ecommerce → Ecommerce Websites → Register website** (Developer): name, domain, platform.
 2. **API Connect**: generate a key — it is shown **once**. Copy it to the website's server (never into browser code).
 3. Follow the platform guide on the same page (also in `docs/integrations/`). WordPress sites can download the plugin ZIP there.
 4. Send the test request; check **Last successful submission** and **Recent API requests**, and the inquiry in the inbox.

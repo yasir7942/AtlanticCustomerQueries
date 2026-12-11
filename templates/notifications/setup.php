@@ -1,6 +1,6 @@
 <div class="page-head">
     <div>
-        <h1>Notification setup</h1>
+        <h1>Mobile app notification setup</h1>
         <p class="page-sub muted">What the server needs so Atlantic Chat phones get an alert for every new WhatsApp message.</p>
     </div>
 </div>

@@ -35,6 +35,25 @@
         document.body.removeChild(ta);
     }
 
+    // Top menu dropdowns: close on a click outside, on Escape, and when another one opens.
+    var navGroups = Array.prototype.slice.call(document.querySelectorAll('[data-navgroup]'));
+    if (navGroups.length) {
+        document.addEventListener('click', function (ev) {
+            navGroups.forEach(function (g) { if (g.open && !g.contains(ev.target)) { g.open = false; } });
+        });
+        document.addEventListener('keydown', function (ev) {
+            if (ev.key !== 'Escape') { return; }
+            navGroups.forEach(function (g) {
+                if (g.open) { g.open = false; g.querySelector('summary').focus(); }
+            });
+        });
+        navGroups.forEach(function (g) {
+            g.addEventListener('toggle', function () {
+                if (g.open) { navGroups.forEach(function (o) { if (o !== g) { o.open = false; } }); }
+            });
+        });
+    }
+
     document.querySelectorAll('[data-select-on-focus]').forEach(function (el) {
         el.addEventListener('focus', function () { el.select(); });
     });

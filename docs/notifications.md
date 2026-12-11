@@ -26,13 +26,13 @@ Phone (Atlantic Chat app) ── sign in with Whatomate email + password ──�
 | Person | Signs in to | Used for |
 |---|---|---|
 | Staff with the phone app | **Whatomate** (email + password, inside the app) | Chats and alerts |
-| Developer / Director | **This application** (existing login, unchanged) | Notifications menu in the admin panel |
+| Developer / Director | **This application** (existing login, unchanged) | Mobile App Notification menu in the admin panel |
 
 Phones never sign in to this application. The phone sends its current Whatomate session with each
 registration call; this application forwards it only to `NOTIFY_WHATOMATE_URL/api/me` to learn the
 user, and never stores or logs it.
 
-## Notifications menu
+## Mobile App Notification menu
 
 | Page | Developer | Director | User |
 |---|---|---|---|

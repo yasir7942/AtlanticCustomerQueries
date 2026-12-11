@@ -7,8 +7,8 @@ $cronOk = $cronAge !== null && $cronAge < 300;
 ?>
 <div class="page-head">
     <div>
-        <h1>Notifications</h1>
-        <p class="page-sub muted">Atlantic Chat mobile alerts for new WhatsApp messages in Whatomate. Staff sign in to the app with their Whatomate account.</p>
+        <h1>Mobile App Notification</h1>
+        <p class="page-sub muted">Every setting and configuration on these pages is for the Atlantic Chat mobile app's notifications only: push alerts to staff phones for new WhatsApp messages in Whatomate. Staff sign in to the app with their Whatomate account. Ecommerce order messages are managed under WhatsApp Ecommerce.</p>
     </div>
     <?php if ($manage): ?><a class="btn btn-primary" href="<?= e($ctx->url('/notifications/organizations/new')) ?>">Add organization</a><?php endif; ?>
 </div>

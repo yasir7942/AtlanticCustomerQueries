@@ -6,8 +6,8 @@ $invalid = fn (string $k) => !empty($errors[$k]) ? ' aria-invalid="true" aria-de
 ?>
 <div class="page-head">
     <div>
-        <p class="crumb"><a href="<?= e($ctx->url('/websites')) ?>">← Websites</a></p>
-        <h1>Register a website</h1>
+        <p class="crumb"><a href="<?= e($ctx->url('/websites')) ?>">← Ecommerce Websites</a></p>
+        <h1>Register an ecommerce website</h1>
     </div>
 </div>
 <?php if ($errors): ?><div class="alert alert-error" role="alert">Please correct the highlighted fields.</div><?php endif; ?>

@@ -10,7 +10,10 @@ $siteSelect .= '</select></div>';
 $exportQuery = ['period' => $period, 'from' => $from, 'to' => $to, 'website' => $filter->websiteId];
 ?>
 <div class="page-head">
-    <h1>Reports</h1>
+    <div>
+        <p class="crumb muted">WhatsApp Ecommerce</p>
+        <h1>Reports</h1>
+    </div>
     <a class="btn" href="<?= e($ctx->url('/reports/export', $exportQuery)) ?>">Download CSV</a>
 </div>
 

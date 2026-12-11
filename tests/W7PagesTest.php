@@ -79,3 +79,42 @@ test($G, 'the whole application is hidden from search engines', function () {
     eq(App\App::ROBOTS, api(null, [])['headers']['X-Robots-Tag'] ?? null, 'API responses');
     contains('X-Robots-Tag "' . App\App::ROBOTS . '"', (string) file_get_contents(T::$root . '/public/.htaccess'), 'static files via .htaccess');
 });
+
+test($G, 'top menu: WhatsApp Ecommerce dropdown, renamed pages, same home page after sign-in', function () {
+    T::db()->run('UPDATE users SET password_hash = ? WHERE role = "developer"', [App\Auth\Passwords::hash('developer passphrase')]);
+    $dev = T::db()->one('SELECT * FROM users WHERE role = "developer" AND status = "active" ORDER BY id LIMIT 1');
+    $c = new Client();
+    $login = $c->login($dev['email'], 'developer passphrase');
+    eq('/', location($login), 'sign-in still lands on the Web Order Dashboard (/)');
+
+    $home = $c->get('/')->body;
+    contains('<summary class="is-active">WhatsApp Ecommerce</summary>', $home, 'dropdown is highlighted on the dashboard');
+    foreach (['Web Order Dashboard', 'Inbox', 'Reports', 'Ecommerce Websites'] as $label) {
+        contains('>' . $label . '</a>', $home, "{$label} is in the dropdown");
+    }
+    preg_match('#<ul class="navgroup-menu">(.*?)</ul>#s', $home, $m);
+    not_contains('>Users</a>', $m[1] ?? '', 'other menus stay outside the dropdown');
+    contains('>Mobile App Notification</a>', $home);
+    not_contains('>Dashboard</a>', $home);
+    not_contains('>Websites</a>', $home);
+    contains('<h1>Web Order Dashboard</h1>', $home);
+    contains('<title>Web Order Dashboard', $home);
+
+    $sites = $c->get('/websites')->body;
+    contains('<h1>Ecommerce Websites</h1>', $sites);
+    contains('automated WhatsApp order alerts', $sites);
+    contains('<a href="/websites" aria-current="page">Ecommerce Websites</a>', $sites, 'current page marked inside the dropdown');
+    contains('<summary class="is-active">', $sites);
+
+    $mobile = $c->get('/notifications')->body;
+    contains('<h1>Mobile App Notification</h1>', $mobile);
+    contains('aria-current="page">Mobile App Notification</a>', $mobile);
+    not_contains('<summary class="is-active">', $mobile, 'dropdown not highlighted on other menus');
+
+    $u = make_user('user', 'menu-user@example.test');
+    $plain = new Client();
+    eq('/', location($plain->login('menu-user@example.test', 'correct horse battery')), 'Users also land on /');
+    $body = $plain->get('/')->body;
+    contains('>Web Order Dashboard</a>', $body);
+    not_contains('>Ecommerce Websites</a>', $body, 'Users without websites.view do not get the Websites item');
+});

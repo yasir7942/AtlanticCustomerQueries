@@ -2,19 +2,23 @@
 /** @var \App\Controllers\Context $ctx */
 $user = $ctx->user();
 $path = $ctx->request->path;
+// Each entry is [href, label, active]; a dropdown group is [null, label, [child entries]].
 $nav = [];
 if ($user !== null && (int) $user['must_change_password'] !== 1) {
-    $nav[] = ['/', 'Dashboard', $path === '/'];
-    $nav[] = ['/inbox', 'Inbox', str_starts_with($path, '/inbox')];
-    $nav[] = ['/reports', 'Reports', str_starts_with($path, '/reports')];
+    $ecommerce = [
+        ['/', 'Web Order Dashboard', $path === '/'],
+        ['/inbox', 'Inbox', str_starts_with($path, '/inbox')],
+        ['/reports', 'Reports', str_starts_with($path, '/reports')],
+    ];
     if ($ctx->can('websites.view')) {
-        $nav[] = ['/websites', 'Websites', str_starts_with($path, '/websites')];
+        $ecommerce[] = ['/websites', 'Ecommerce Websites', str_starts_with($path, '/websites')];
     }
+    $nav[] = [null, 'WhatsApp Ecommerce', $ecommerce];
     if ($ctx->can('users.manage')) {
         $nav[] = ['/users', 'Users', str_starts_with($path, '/users')];
     }
     if ($ctx->can('notifications.view')) {
-        $nav[] = ['/notifications', 'Notifications', str_starts_with($path, '/notifications')];
+        $nav[] = ['/notifications', 'Mobile App Notification', str_starts_with($path, '/notifications')];
     }
     if ($ctx->can('audit.read')) {
         $nav[] = ['/audit', 'Audit log', $path === '/audit'];
@@ -47,7 +51,21 @@ $roleLabels = ['developer' => 'Developer', 'director' => 'Director', 'user' => '
         <nav class="mainnav" aria-label="Main">
             <ul>
                 <?php foreach ($nav as [$href, $label, $active]): ?>
+                    <?php if ($href === null):
+                        $groupActive = in_array(true, array_column($active, 2), true); ?>
+                    <li class="navgroup">
+                        <details data-navgroup>
+                            <summary<?= $groupActive ? ' class="is-active"' : '' ?>><?= e($label) ?></summary>
+                            <ul class="navgroup-menu">
+                                <?php foreach ($active as [$childHref, $childLabel, $childActive]): ?>
+                                    <li><a href="<?= e($ctx->url($childHref)) ?>"<?= $childActive ? ' aria-current="page"' : '' ?>><?= e($childLabel) ?></a></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </details>
+                    </li>
+                    <?php else: ?>
                     <li><a href="<?= e($ctx->url($href)) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= e($label) ?></a></li>
+                    <?php endif; ?>
                 <?php endforeach; ?>
             </ul>
         </nav>

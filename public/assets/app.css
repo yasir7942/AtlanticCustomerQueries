@@ -58,10 +58,19 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 1rem 0; }
 .topbar-inner { max-width: 1280px; margin: 0 auto; padding: 0 1rem; display: flex; align-items: center; gap: 1.25rem; min-height: 56px; flex-wrap: wrap; }
 .brand { font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: -.01em; }
 .mainnav { flex: 1; min-width: 0; }
-.mainnav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: .25rem; overflow-x: auto; }
-.mainnav a { display: block; padding: .45rem .7rem; border-radius: var(--radius); color: var(--ink-2); text-decoration: none; white-space: nowrap; }
-.mainnav a:hover { background: var(--line-soft); color: var(--ink); }
-.mainnav a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+/* Wraps instead of scrolling so the dropdown below is never clipped. */
+.mainnav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem; }
+.mainnav a, .mainnav summary { display: block; padding: .45rem .7rem; border-radius: var(--radius); color: var(--ink-2); text-decoration: none; white-space: nowrap; }
+.mainnav a:hover, .mainnav summary:hover { background: var(--line-soft); color: var(--ink); }
+.mainnav a[aria-current="page"], .mainnav summary.is-active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+/* "WhatsApp Ecommerce" dropdown (a <details>, so it works without JavaScript). */
+.navgroup { position: relative; }
+.navgroup summary { cursor: pointer; list-style: none; }
+.navgroup summary::-webkit-details-marker { display: none; }
+.navgroup summary::after { content: ""; display: inline-block; width: .4em; height: .4em; margin-left: .45em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-.2em) rotate(45deg); }
+.navgroup details[open] summary::after { transform: translateY(.05em) rotate(-135deg); }
+.mainnav .navgroup-menu { display: block; position: absolute; top: calc(100% + .3rem); left: 0; z-index: 20; min-width: 13.5rem; padding: .3rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(28, 35, 48, .12); }
+.mainnav .navgroup-menu a { padding: .5rem .7rem; }
 .usermenu { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
 .usermenu-name { color: var(--ink); text-decoration: none; font-size: .9rem; }
 .role-tag { font-size: .75rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 .45rem; margin-left: .2rem; }

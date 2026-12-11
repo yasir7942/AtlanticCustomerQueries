@@ -1,5 +1,5 @@
 <?php
-/** Sub-menu shared by every Notifications page. */
+/** Sub-menu shared by every Mobile App Notification page. */
 $p = $ctx->request->path;
 $tabs = [
     ['/notifications', 'Overview', $p === '/notifications'],
@@ -10,7 +10,7 @@ $tabs = [
     ['/notifications/setup', 'Setup', $p === '/notifications/setup'],
 ];
 ?>
-<nav class="subnav" aria-label="Notifications">
+<nav class="subnav" aria-label="Mobile App Notification">
     <ul>
         <?php foreach ($tabs as [$href, $label, $active]): ?>
             <li><a href="<?= e($ctx->url($href)) ?>"<?= $active ? ' aria-current="page"' : '' ?>><?= e($label) ?></a></li>

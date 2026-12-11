@@ -6,7 +6,11 @@ $tz = $ctx->timezone();
 $dev = $ctx->can('websites.lifecycle');
 ?>
 <div class="page-head">
-    <h1>Websites</h1>
+    <div>
+        <p class="crumb muted">WhatsApp Ecommerce</p>
+        <h1>Ecommerce Websites</h1>
+        <p class="muted page-sub">Manage the ecommerce website connections and integrations used to send automated WhatsApp order alerts and customer notifications.</p>
+    </div>
     <?php if ($dev): ?><a class="btn btn-primary" href="<?= e($ctx->url('/websites/new')) ?>">Register website</a><?php endif; ?>
 </div>
 

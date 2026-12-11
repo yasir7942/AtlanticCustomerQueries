@@ -12,12 +12,12 @@ final class WebsiteController
 {
     public function index(Context $ctx): Response
     {
-        return $ctx->render('websites/index', ['title' => 'Websites', 'websites' => $ctx->websites->all()]);
+        return $ctx->render('websites/index', ['title' => 'Ecommerce Websites', 'websites' => $ctx->websites->all()]);
     }
 
     public function create(Context $ctx, array $errors = [], array $old = [], int $status = 200): Response
     {
-        return $ctx->render('websites/create', ['title' => 'Register a website', 'errors' => $errors, 'old' => $old], $status);
+        return $ctx->render('websites/create', ['title' => 'Register an ecommerce website', 'errors' => $errors, 'old' => $old], $status);
     }
 
     public function store(Context $ctx): Response

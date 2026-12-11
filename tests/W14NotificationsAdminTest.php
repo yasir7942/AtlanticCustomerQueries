@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/notify_kit.php';
 
-$G = 'Notifications 5 / Admin pages: Notifications menu with the existing sign-in and roles';
+$G = 'Notifications 5 / Admin pages: Mobile App Notification menu with the existing sign-in and roles';
 
 /** @return array{0: Client, 1: Client, 2: Client} developer, director, user */
 function notify_admin_clients(): array
@@ -24,7 +24,7 @@ function notify_admin_clients(): array
     return [$d, $r, $u];
 }
 
-test($G, 'Developers and Directors see the Notifications menu and every page; Users do not', function () {
+test($G, 'Developers and Directors see the Mobile App Notification menu and every page; Users do not', function () {
     $t = new NotifyKit();
     $t->registerStandardDevices();
     $t->sendSaudiMessage(W::messageId(1));
@@ -35,7 +35,7 @@ test($G, 'Developers and Directors see the Notifications menu and every page; Us
         '/notifications/devices', '/notifications/devices?filter=all&q=sara', '/notifications/deliveries', '/notifications/deliveries?org=' . $t->saudiId . '&state=fanned_out',
         '/notifications/deliveries/' . $eventId, '/notifications/issues'];
     foreach (['developer' => $dev, 'director' => $dir] as $role => $c) {
-        contains('>Notifications</a>', $c->get('/')->body, "{$role} sees the menu");
+        contains('>Mobile App Notification</a>', $c->get('/')->body, "{$role} sees the menu");
         foreach ($pages as $p) {
             [$path, $qs] = array_pad(explode('?', $p, 2), 2, '');
             parse_str($qs, $q);
@@ -47,7 +47,7 @@ test($G, 'Developers and Directors see the Notifications menu and every page; Us
     }
     eq(200, $dev->get('/notifications/organizations/new')->status);
     eq(403, $dir->get('/notifications/organizations/new')->status, 'Directors cannot add organizations');
-    not_contains('>Notifications</a>', $user->get('/')->body, 'Users do not see the menu');
+    not_contains('>Mobile App Notification</a>', $user->get('/')->body, 'Users do not see the menu');
     eq(403, $user->get('/notifications')->status);
     eq(303, (new Client())->get('/notifications')->status, 'guests are sent to sign in');
 

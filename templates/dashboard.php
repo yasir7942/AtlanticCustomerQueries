@@ -10,7 +10,9 @@ $statusIcons = ['new' => 'flag', 'open' => 'clock', 'closed' => 'inbox', 'spam' 
 ?>
 <div class="page-head">
     <div>
-        <h1>Dashboard</h1>
+        <p class="crumb muted">WhatsApp Ecommerce</p>
+        <h1>Web Order Dashboard</h1>
+        <p class="muted page-sub">Manage the WhatsApp ecommerce order notifications from your websites: order verification, order confirmations, payment reminders, delivery updates and other ecommerce utility messages.</p>
         <p class="muted page-sub">Inquiries from <?= e(count($websiteRows)) ?> website<?= count($websiteRows) === 1 ? '' : 's' ?> · <?= e(date_create($from)->format('d M')) ?> – <?= e(date_create($to)->format('d M Y')) ?></p>
     </div>
 </div>

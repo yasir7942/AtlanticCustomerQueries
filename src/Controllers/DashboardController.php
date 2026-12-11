@@ -58,7 +58,7 @@ final class DashboardController
         usort($websiteRows, static fn ($a, $b) => [$b['count'], $a['name']] <=> [$a['count'], $b['name']]);
 
         return $ctx->render('dashboard', [
-            'title' => 'Dashboard',
+            'title' => 'Web Order Dashboard',
             'period' => $period,
             'from' => $from,
             'to' => $to,

@@ -32,7 +32,7 @@ final class NotificationController
         $cron = $n->runtime()->get(Runner::LAST_CRON);
 
         return $this->render($ctx, 'notifications/overview', [
-            'title' => 'Notifications',
+            'title' => 'Mobile App Notification',
             'problems' => $n->settings->problems,
             'orgs' => $orgs,
             'devices' => $n->devices()->counts(),
@@ -52,7 +52,7 @@ final class NotificationController
         $s = $n->settings;
         $root = (string) $ctx->config->get('root');
         return $this->render($ctx, 'notifications/setup', [
-            'title' => 'Notification setup',
+            'title' => 'Mobile app notification setup',
             'problems' => $s->problems,
             'checks' => [
                 ['NOTIFY_WHATOMATE_URL', $s->whatomateUrl !== '', $s->whatomateUrl !== '' ? $s->whatomateUrl : 'not set'],
